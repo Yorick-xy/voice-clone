@@ -1,0 +1,6 @@
+At the IDMZ level of the ICS network architecture, we are interested in monitoring traffic going into the IDMZ services from the Enterprise Zone, traffic between IDMZ services, and attempts from IDMZ servers trying to reach locations they are not supposed to access (pivoting attempts).
+With the IDMZ hosting services that are potential sacrificial lambs—meaning they are designed to be compromised and contain the compromise—it is imperative we keep a close eye on the servers and the network connections that go to and from them.
+Additionally, being able to monitor and observe the IDMZ services' behavior allows for troubleshooting of any network or performance issues.
+We can use the IDMZ firewall to create a SPAN port or have the firewall collect (meta) data on the network traffic that traverses the IDMZ.
+Additionally, we can also create a SPAN port on the IDMZ switch to grab any relevant packets that traverse between the IDMZ servers and the IDMZ firewall.
+The process is illustrated in the following screenshot:

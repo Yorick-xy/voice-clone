@@ -1,0 +1,16 @@
+# Dossiers et fichiers généraux à ignorer
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Fichiers de modèles XTTS très lourds
+*xtts_v2*
+
+# Fichiers audio générés ou temporaires
+ma_voix_clean.wav
+output_generated.wav
+output_*.wav
+temp_fragment.wav
+temp_ref.wav
+mon_livre_audio.mp3
