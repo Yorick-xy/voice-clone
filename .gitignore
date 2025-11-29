@@ -1,7 +1,12 @@
-# Dossiers et fichiers généraux à ignorer
+# Exclure l'environnement virtuel et ses dépendances lourdes (CRITIQUE)
+voice-clone/
 venv/
+*.dylib 
+*.so
+*.o
+
+# Fichiers Python/OS
 __pycache__/
-*.pyc
 .DS_Store
 
 # Fichiers de modèles XTTS très lourds
@@ -13,4 +18,12 @@ output_generated.wav
 output_*.wav
 temp_fragment.wav
 temp_ref.wav
+aug_clean.wav
+voix_33sec_clean.wav
+airdrop_vs_quickShare.wav
+Aug.wav
+ma_voix.wav
+ma_voix_clonee.wav
+resultat.wav
+voix-aug.wav
 mon_livre_audio.mp3
