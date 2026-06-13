@@ -29,6 +29,11 @@ import os
 # bloquerait le serveur (lancé sans terminal interactif).
 os.environ.setdefault("COQUI_TOS_AGREED", "1")
 
+# Le décodeur HiFi-GAN de XTTS contient un conv1d dont le nombre de canaux de
+# sortie dépasse la limite de MPS (« output channels > 65536 »), et le repli
+# PYTORCH_ENABLE_MPS_FALLBACK ne couvre pas cet op. MPS n'est donc pas viable
+# pour XTTS v2 : on utilise CPU sur Mac (cf. _pick_device).
+
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -75,9 +80,12 @@ STATE: dict = {"tts": None, "device": "cpu", "latents_cache": {}}
 # --- Chargement du modèle -----------------------------------------------------
 
 def _pick_device() -> str:
-    """MPS (Apple Silicon) si dispo, sinon CUDA, sinon CPU."""
-    if torch.backends.mps.is_available():
-        return "mps"
+    """CUDA si dispo, sinon CPU.
+
+    On évite volontairement MPS : le décodeur HiFi-GAN de XTTS v2 utilise un
+    conv1d non supporté par MPS (output channels > 65536), qui fait échouer la
+    génération même avec PYTORCH_ENABLE_MPS_FALLBACK. CPU est lent mais fiable.
+    """
     if torch.cuda.is_available():
         return "cuda"
     return "cpu"

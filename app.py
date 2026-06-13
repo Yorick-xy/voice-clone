@@ -13,9 +13,10 @@ st.set_page_config(page_title="Cloneur de Voix IA", page_icon="🎙️", layout=
 @st.cache_resource
 def load_model():
     print("Chargement du modèle XTTS...")
-    # Force CPU pour Mac M1/M2 (plus stable pour Coqui)
-    #device = "cpu" 
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    # MPS n'est pas viable pour XTTS v2 (le décodeur HiFi-GAN utilise un conv1d
+    # non supporté par MPS : "output channels > 65536"). On utilise CUDA si
+    # dispo, sinon CPU (lent mais fiable sur Mac).
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
     return tts
 
