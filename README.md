@@ -1,110 +1,124 @@
-# 🎙️ Local Voice Clone Tool (XTTS v2)
+# 🎙️ Studio de Clonage Vocal — Projet Web (XTTS v2)
 
-Ce projet permet de cloner une voix à partir d'un extrait audio de **15 à 40 secondes** pour une fidélité optimale et de générer de la parole (Text-to-Speech) en français avec une haute qualité.
+Application **web** de clonage vocal : clonez n'importe quelle voix à partir d'un
+court extrait audio (idéalement **6 à 30 s** de voix claire) et générez de la
+parole synthétique dans 17 langues.
 
-Il utilise le modèle **Coqui XTTS v2** et tourne entièrement en local sur votre machine (optimisé pour macOS Apple Silicon).
+- **Interface** : un fichier `index.html` moderne (glisser-déposer, lecteur audio,
+  réglages, téléchargement).
+- **Moteur** : **Coqui XTTS v2** — le meilleur modèle open-source de clonage vocal
+  zero-shot. Tourne **100% en local** (aucune donnée envoyée vers le cloud),
+  gratuit, optimisé pour macOS Apple Silicon (MPS) / CUDA / CPU.
+- **Backend** : un petit serveur **FastAPI** (`server.py`) qui sert `index.html`
+  et expose l'API de clonage.
 
-## ⚙️ Pré-requis Système
+> ℹ️ **Pourquoi un serveur ?** Un vrai clonage vocal neuronal de qualité ne peut
+> pas tourner dans un simple `index.html` ouvert en double-clic : il lui faut le
+> moteur IA. Ici, vous lancez une commande, puis tout se passe dans le navigateur.
 
-Avant de commencer, assurez-vous d'avoir installé **Homebrew** sur votre Mac.
+---
 
-### 1. Outils Système
-Ouvrez votre terminal et installez les dépendances obligatoires (Python 3.10, FFmpeg, etc.) :
+## 🚀 Démarrage rapide
+
+### macOS (le plus simple)
+Double-cliquez sur **`run.command`**. Au premier lancement, il crée
+l'environnement, installe les dépendances, puis ouvre le navigateur.
+
+### Manuel (toutes plateformes)
 ```bash
+# 1. Outils système (macOS / Homebrew)
 brew install python@3.10 ffmpeg espeak mecab
-```
 
-> ⚠️ **Attention** : Ce projet ne fonctionne pas avec Python 3.12 ou 3.13. Il est indispensable d'utiliser **Python 3.10**.
-
-## 🛠️ Installation & Configuration
-
-### 1. Création de l'environnement virtuel et Activation
-
-Nous utilisons un environnement virtuel pour gérer les versions spécifiques des librairies.
-```bash
-# Suppression de l'ancien environnement si existant
-rm -rf voice-clone
-
-# Création de l'env avec Python 3.10
+# 2. Environnement virtuel (Python 3.10 ou 3.11 — PAS 3.12+)
 /opt/homebrew/bin/python3.10 -m venv voice-clone
-
-# Activation de l'environnement
 source voice-clone/bin/activate
-```
 
-### 2. Installation des Dépendances (Séquence Critique)
-
-L'ordre et les versions sont critiques pour éviter les bugs (Numpy 2.x, PyTorch 2.6, etc.). Nous installons Streamlit et toutes les dépendances spécifiques en une seule séquence :
-```bash
-# Mise à jour de pip et installation de base
+# 3. Dépendances
 pip install --upgrade pip setuptools wheel
-pip install TTS pydub streamlit watchdog
+pip install -r requirements.txt
 
-# DOWNGRADE CRITIQUE : Fixer les versions incompatibles
-# 1. Fixe l'erreur 'weights_only=True'
-pip install "torch==2.5.1" "torchaudio==2.5.1"
-# 2. Fixe l'erreur 'BeamSearchScorer'
-pip install "transformers==4.33.0"
-# 3. Fixe l'erreur 'TTS requires numpy==1.22.0'
-pip install "numpy==1.22.0"
+# 4. Lancement du serveur web
+python server.py
 ```
 
-**Vérification :** Après l'installation, vous pouvez vérifier l'état du système :
+Puis ouvrez **http://127.0.0.1:8000** dans votre navigateur.
+
+> Le **premier** lancement télécharge le modèle XTTS v2 (~2 Go) dans
+> `~/Library/Application Support/tts/`. Patientez quelques minutes.
+
+---
+
+## 🖥️ Utilisation de l'interface
+
+1. **Glissez vos extraits audio** de référence (WAV/MP3/M4A). Plusieurs extraits
+   propres = clone plus fidèle.
+2. Choisissez la **langue**, ajustez **vitesse** et **expressivité**.
+3. Tapez le **texte** à prononcer.
+4. Cliquez **✨ Générer la voix**, écoutez et téléchargez le `.wav`.
+
+L'option « Nettoyer l'audio » applique automatiquement : conversion mono,
+rééchantillonnage 24 kHz, suppression des silences et normalisation du volume —
+ce qui améliore nettement la qualité du clone.
+
+---
+
+## 🔌 API (pour l'automatisation)
+
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| `GET`  | `/api/health`    | État du moteur (modèle chargé, device). |
+| `GET`  | `/api/languages` | Langues supportées. |
+| `POST` | `/api/clone`     | Génère la voix. `multipart/form-data`. |
+
+Exemple :
 ```bash
-python -c "import torch; from pydub.utils import which; print('Torch Version:', torch.__version__); print('FFmpeg détecté:', which('ffmpeg') is not None)"
+curl -X POST http://127.0.0.1:8000/api/clone \
+  -F "text=Bonjour, ceci est un test." \
+  -F "language=fr" -F "speed=1.0" -F "temperature=0.75" \
+  -F "files=@mon_extrait.wav" \
+  --output voix_clonee.wav
 ```
 
-## 🚀 Utilisation (Mode Graphique Recommandé)
+---
 
-### 1. Préparation de l'audio source
+## ⚙️ Réglages
 
-- Enregistrez **15 à 40 secondes** de votre voix (format WAV ou MP3, sans bruit de fond).
-- Nommez le fichier `ma_voix.wav` et placez-le à la racine du projet.
-- Lancez le script de nettoyage pour créer `ma_voix_clean.wav` :
-```bash
-python nettoyage.py
-```
+| Paramètre | Plage | Conseil |
+|-----------|-------|---------|
+| **temperature** (expressivité) | 0.1 – 1.0 | `0.65–0.75` = stable et naturel. `>0.8` = très émotif mais peut bégayer. |
+| **speed** (vitesse) | 0.5 – 2.0 | `1.0` normal ; `1.1–1.2` pour un débit plus dynamique. |
 
-### 2. Lancement de l'Interface Graphique (Streamlit)
+Conseils pour la **référence audio** : voix claire, sans musique ni bruit de
+fond, 6 à 30 secondes. Au-delà de 40 s, l'extrait est tronqué automatiquement.
 
-L'interface web est la manière la plus simple d'utiliser le cloneur.
-```bash
-# Méthode la plus fiable pour lancer l'interface
-python -m streamlit run app.py
-```
+---
 
-🌐 Une page web s'ouvrira automatiquement à l'adresse `http://localhost:8501`. Utilisez-la pour glisser-déposer votre audio et régler les paramètres (speed, temperature) facilement.
+## 🧰 Scripts en ligne de commande (hérités)
 
-### 3. Scripts de Ligne de Commande (Pour l'automatisation)
+Restent disponibles pour les tâches batch :
+- `python generation.py` — génère une phrase de test.
+- `python live_clone.py` — mode conversationnel dans le terminal.
+- `python livre_audio.py` — convertit un fichier texte entier en `.mp3`.
+- `python nettoyage.py` — nettoie un fichier audio en ligne de commande.
 
-Les scripts suivants restent disponibles pour les tâches spécifiques (batch/longue durée) :
+> L'ancienne interface Streamlit (`app.py`) reste utilisable via
+> `python -m streamlit run app.py`, mais le projet web (`server.py` + `index.html`)
+> la remplace.
 
-- `python generation.py` : Génère une phrase de test simple.
-- `python live_clone.py` : Mode conversationnel interactif dans le terminal.
-- `python livre_audio.py` : Convertit un fichier texte (`mon_texte.txt`) entier en un fichier final `.mp3` (192kbps).
+---
 
-## ⚙️ Réglages Avancés
-
-Ces paramètres sont disponibles via des curseurs dans l'interface Streamlit et ajustables dans les fichiers Python pour les modes CLI :
-
-### temperature (0.1 à 0.9)
-- **0.65 - 0.75** : Recommandé. Stable et expressif.
-- **> 0.8** : Très émotif mais risque de bégayer.
-- **< 0.5** : Très stable mais robotique.
-
-### speed (1.0)
-- Augmentez à 1.1 ou 1.2 pour un débit plus rapide.
-
-### split_sentences=True
-- Toujours laisser sur `True` (défaut) pour que le modèle respire entre les phrases.
-
-## ⚠️ Dépannage (Troubleshooting)
+## ⚠️ Dépannage
 
 | Erreur | Cause | Solution |
 |--------|-------|----------|
-| `zsh: command not found: streamlit` | Le raccourci n'a pas été créé. | Utilisez : `python -m streamlit run app.py` |
-| `ModuleNotFoundError: No module named 'TTS'` | Mauvaise version de Python (3.13). | Détruisez et recréez l'environnement avec `/opt/homebrew/bin/python3.10`. |
-| `ImportError: BeamSearchScorer` | Version transformers trop récente. | Lancez : `pip install transformers==4.33.0` |
-| `UnpicklingError: weights_only=True` | Version PyTorch trop récente (2.6). | Lancez : `pip install torch==2.5.1 torchaudio==2.5.1` |
-| Voix métallique / chuchotement | Audio source de mauvaise qualité. | Utilisez `nettoyage.py` et assurez-vous que l'enregistrement original est clair. |
-| `FileNotFoundError` / FFmpeg | FFmpeg manquant. | Lancez : `brew install ffmpeg` |
+| `ModuleNotFoundError: No module named 'TTS'` | Mauvaise version de Python (3.12+). | Recréez le venv avec `python3.10`. |
+| `ModuleNotFoundError: fastapi` | Dépendances web absentes. | `pip install -r requirements.txt` |
+| `ImportError: BeamSearchScorer` | `transformers` trop récent. | `pip install transformers==4.33.0` |
+| `UnpicklingError: weights_only=True` | PyTorch trop récent (2.6+). | `pip install torch==2.5.1 torchaudio==2.5.1` |
+| `numpy` incompatible | TTS exige numpy 1.22. | `pip install numpy==1.22.0` |
+| `FileNotFoundError` / FFmpeg | FFmpeg manquant. | `brew install ffmpeg` |
+| Voix métallique / chuchotement | Référence de mauvaise qualité. | Utilisez une voix claire, activez « Nettoyer l'audio ». |
+| `bin/pip: No such file or directory` | venv déplacé (chemin cassé). | Recréez : `python3.10 -m venv voice-clone`. |
+
+> ⚠️ Les versions sont **critiques** : `torch==2.5.1`, `transformers==4.33.0`,
+> `numpy==1.22.0`. Coqui TTS ne fonctionne pas avec Python ≥ 3.12.

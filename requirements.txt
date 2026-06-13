@@ -1,0 +1,19 @@
+# Studio de Clonage Vocal — dépendances
+# Python 3.10 ou 3.11 recommandé (Coqui TTS ne supporte pas 3.12+)
+
+# Moteur de clonage vocal (zero-shot, multilingue, local)
+TTS==0.22.0
+torch==2.5.1
+torchaudio==2.5.1
+# Versions CRITIQUES pour XTTS v2 / TTS 0.22 (sinon erreurs au chargement) :
+transformers==4.33.0   # évite l'erreur BeamSearchScorer
+numpy==1.22.0          # TTS 0.22 exige numpy 1.22
+
+# Serveur web
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+
+# Traitement audio
+pydub>=0.25
+# ffmpeg requis sur le système :  brew install ffmpeg
