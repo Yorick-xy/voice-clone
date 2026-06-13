@@ -27,3 +27,5 @@ ma_voix_clonee.wav
 resultat.wav
 voix-aug.wav
 mon_livre_audio.mp3
+# Réglages locaux Claude Code
+.claude/
